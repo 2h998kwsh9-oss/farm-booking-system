@@ -1,0 +1,1130 @@
+
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farm/Venue Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"></script>
+    <!-- jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Inter font for better display */
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Custom styles for input labels */
+        .input-label {
+            display: block;
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500; /* font-medium */
+            color: #374151; /* text-gray-700 */
+            margin-bottom: 0.25rem; /* mb-1 */
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem; /* p-3 */
+            border: 1px solid #d1d5db; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* shadow-sm */
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6; /* focus:border-blue-500 */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5); /* focus:ring-blue-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="app" class="p-4 md:p-8 max-w-7xl mx-auto">
+
+        <!-- Header and Language Selector -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-6 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-blue-900 mb-4 md:mb-0" data-key="main_title">Farm/Venue Booking System</h1>
+            <div class="flex space-x-2 bg-white p-2 rounded-xl shadow-md">
+                <button data-lang="en" class="lang-btn text-gray-700 hover:bg-blue-100 px-3 py-1 rounded-lg text-sm font-semibold transition">English</button>
+                <button data-lang="ar" class="lang-btn text-gray-700 hover:bg-blue-100 px-3 py-1 rounded-lg text-sm font-semibold transition">العربية</button>
+                <button data-lang="ku" class="lang-btn bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-blue-700 transition">کوردی-بادینى</button>
+            </div>
+        </header>
+
+        <!-- Main Layout: Form and Packages -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+            
+            <!-- Booking Form -->
+            <section class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-xl h-fit sticky top-4" id="booking-form-section">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800" data-key="new_booking_title">New Venue Booking</h2>
+                <form id="booking-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Event Packages (5 Cards) -->
+                    <div class="md:col-span-2 space-y-3">
+                        <label class="block text-sm font-medium text-gray-700" data-key="trip_package_label">جۆرێ ئاهەنگێ / کۆدا</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            
+                            <!-- Package Card 1: Engagement (نیشانی) -->
+                            <label class="package-card" for="trip-code-eng">
+                                <input type="radio" name="tripCode" id="trip-code-eng" value="ENG-001" data-price="500000" class="hidden peer" required>
+                                <div class="p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition duration-300">
+                                    <p class="font-semibold text-blue-800" data-key="package_eng">نیشانی</p>
+                                    <p class="text-xs text-gray-500">ENG-001 | 500,000 IQD</p>
+                                </div>
+                            </label>
+                            
+                            <!-- Package Card 2: Wedding (داوات) -->
+                            <label class="package-card" for="trip-code-wed">
+                                <input type="radio" name="tripCode" id="trip-code-wed" value="WED-002" data-price="800000" class="hidden peer">
+                                <div class="p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition duration-300">
+                                    <p class="font-semibold text-blue-800" data-key="package_wed">داوات</p>
+                                    <p class="text-xs text-gray-500">WED-002 | 800,000 IQD</p>
+                                </div>
+                            </label>
+                            
+                            <!-- Package Card 3: Celebration (چەژنەبون) -->
+                            <label class="package-card" for="trip-code-cel">
+                                <input type="radio" name="tripCode" id="trip-code-cel" value="CEL-003" data-price="350000" class="hidden peer">
+                                <div class="p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition duration-300">
+                                    <p class="font-semibold text-blue-800" data-key="package_cel">چەژنەبون</p>
+                                    <p class="text-xs text-gray-500">CEL-003 | 350,000 IQD</p>
+                                </div>
+                            </label>
+                            
+                            <!-- Package Card 4: Graduation (تخرج) -->
+                            <label class="package-card" for="trip-code-grad">
+                                <input type="radio" name="tripCode" id="trip-code-grad" value="GRAD-004" data-price="300000" class="hidden peer">
+                                <div class="p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition duration-300">
+                                    <p class="font-semibold text-blue-800" data-key="package_grad">تخرج</p>
+                                    <p class="text-xs text-gray-500">GRAD-004 | 300,000 IQD</p>
+                                </div>
+                            </label>
+                            
+                            <!-- Package Card 5: Casual (خێزانی - Replaces کۆمبوونا نورمال) -->
+                            <label class="package-card" for="trip-code-cas">
+                                <input type="radio" name="tripCode" id="trip-code-cas" value="CAS-005" data-price="200000" class="hidden peer">
+                                <div class="p-3 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 peer-checked:border-blue-600 peer-checked:bg-blue-50 transition duration-300">
+                                    <p class="font-semibold text-blue-800" data-key="package_cas">خێزانی</p>
+                                    <p class="text-xs text-gray-500">CAS-005 | 200,000 IQD</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Input Fields -->
+                    <div>
+                        <label for="name" class="input-label" data-key="name_label">ناڤ</label>
+                        <input type="text" id="name" required class="input-field">
+                    </div>
+                    <div>
+                        <label for="phone" class="input-label" data-key="phone_label">تەلەفۆن</label>
+                        <input type="tel" id="phone" required class="input-field" inputmode="tel">
+                    </div>
+
+                    <div>
+                        <label for="guest-count" class="input-label" data-key="guest_count_label">هژمارا مێهڤانان</label>
+                        <input type="number" id="guest-count" required min="1" value="1" class="input-field">
+                    </div>
+                    <div>
+                        <label for="guest-type" class="input-label" data-key="guest_type_label">جۆرێ گرووپێ مێهڤانان</label>
+                        <select id="guest-type" required class="input-field">
+                            <option value="Friends" data-key="gt_friends">هەڤال</option>
+                            <option value="Family" data-key="gt_family">خێزان</option>
+                            <option value="Company" data-key="gt_company">کۆمپانی</option>
+                            <option value="Students" data-key="gt_students">قوتابی</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="start-date" class="input-label" data-key="start_date_label">رێکەفتا دەستپێکرنا ئاهەنگێ</label>
+                        <input type="date" id="start-date" required class="input-field">
+                    </div>
+                    <div>
+                        <label for="end-date" class="input-label" data-key="end_date_label">رێکەفتا دووماهی هاتنا ئاهەنگێ</label>
+                        <input type="date" id="end-date" required class="input-field">
+                    </div>
+
+                    <!-- Payment Details (Display and Editable) -->
+                    <div class="md:col-span-2 bg-blue-50 p-4 rounded-xl space-y-2">
+                        <div class="flex justify-between font-medium text-blue-800">
+                            <span data-key="total_days_label">هژمارا رووژان:</span>
+                            <span id="display-days">0</span>
+                        </div>
+                        
+                        <!-- Total Price (Editable Input Field) -->
+                        <div class="flex flex-col">
+                            <label for="total-price-input" class="input-label font-bold text-blue-900" data-key="total_price_label">کۆیێ بهای (د.ع):</label>
+                            <input type="number" id="total-price-input" required min="0" value="0" class="input-field border-blue-400 font-extrabold text-lg" placeholder="0">
+                            <input type="hidden" id="total-price-hidden" value="0">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="paid-amount" class="input-label" data-key="paid_amount_label">پارێ هاتیە دان (د.ع)</label>
+                        <input type="number" id="paid-amount" required min="0" value="0" class="input-field">
+                    </div>
+                    <div class="bg-red-50 p-3 rounded-lg flex justify-between items-center border border-red-200">
+                        <span class="font-bold text-red-700" data-key="remaining_amount_label">پارێ مای (د.ع):</span>
+                        <span id="display-remaining-amount" class="text-red-800 font-extrabold">0</span>
+                        <input type="hidden" id="remaining-amount-hidden" value="0">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="md:col-span-2 mt-4">
+                        <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition duration-200 shadow-lg shadow-blue-200" data-key="save_booking_btn">
+                            توماركرنا حجزێ
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Packages / Info Section (Moved to the side for better layout) -->
+            <section class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-xl h-fit">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800" data-key="packages_info_title">پێکئینانێن ئاهەنگێ</h2>
+                <div class="space-y-4">
+                    <!-- Engagement -->
+                    <div class="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg">
+                        <h3 class="font-semibold text-yellow-800" data-key="package_eng_info">نیشانی (500,000 د.ع/رووژ)</h3>
+                        <p class="text-sm text-gray-600" data-key="eng_desc">جهەکێ باش بۆ نیشانیێ (500,000 د.ع).</p>
+                    </div>
+                    <!-- Wedding -->
+                    <div class="p-4 bg-purple-50 border-l-4 border-purple-500 rounded-lg">
+                        <h3 class="font-semibold text-purple-800" data-key="package_wed_info">داوات (800,000 د.ع/رووژ)</h3>
+                        <p class="text-sm text-gray-600" data-key="wed_desc">جهێ مەزن بۆ داوات و ئاهەنگێن گەورە (800,000 د.ع).</p>
+                    </div>
+                    <!-- Celebration -->
+                    <div class="p-4 bg-green-50 border-l-4 border-green-500 rounded-lg">
+                        <h3 class="font-semibold text-green-800" data-key="package_cel_info">چەژنەبون (350,000 د.ع/رووژ)</h3>
+                        <p class="text-sm text-gray-600" data-key="cel_desc">دەڤەرەکا بەرین بۆ چەژنەبون و بۆنەیان (350,000 د.ع).</p>
+                    </div>
+                    <!-- Graduation -->
+                    <div class="p-4 bg-blue-50 border-l-4 border-blue-500 rounded-lg">
+                        <h3 class="font-semibold text-blue-800" data-key="package_grad_info">تخرج (300,000 د.ع/رووژ)</h3>
+                        <p class="text-sm text-gray-600" data-key="grad_desc">جهێ تەرخانکری بۆ تخرجێ (300,000 د.ع).</p>
+                    </div>
+                    <!-- Casual/Family -->
+                    <div class="p-4 bg-red-50 border-l-4 border-red-500 rounded-lg">
+                        <h3 class="font-semibold text-red-800" data-key="package_cas_info">خێزانی (200,000 د.ع/رووژ)</h3>
+                        <p class="text-sm text-gray-600" data-key="cas_desc">کرێیا سادە بۆ کۆمبوونا خێزانی (200,000 د.ع).</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Booking List Section -->
+        <section class="mt-12 bg-white p-6 rounded-2xl shadow-xl">
+            <h2 class="text-2xl font-bold mb-6 text-blue-800" data-key="booking_list_title">حجزێن دووماهیێ</h2>
+            
+            <div id="loading-spinner" class="text-center py-10 hidden">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+                <p class="mt-3 text-gray-600" data-key="loading_data">بارکرنا حجزێ...</p>
+            </div>
+
+            <div id="bookings-list" class="space-y-4">
+                <!-- Booking items will be inserted here -->
+            </div>
+
+            <p id="no-bookings" class="text-center text-gray-500 py-10 hidden" data-key="no_bookings_found">چ حجز نەهاتنە دیتن.</p>
+        </section>
+
+    </div>
+
+    <!-- Contract Modal -->
+    <div id="contract-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6" id="modal-content-container">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-xl font-bold text-blue-800" data-key="contract_title_modal">گرێبەستا ب کرێدانا رقمێ/مزرعێ</h3>
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800 text-2xl leading-none">&times;</button>
+            </div>
+            
+            <div id="contract-content" class="bg-gray-50 p-4 rounded-lg text-sm whitespace-pre-line text-gray-800 leading-relaxed min-h-[300px]">
+                <!-- Contract text generated here -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 mt-6">
+                <button id="copy-contract-btn" class="flex-1 bg-green-500 text-white font-semibold py-2 rounded-lg hover:bg-green-600 transition" data-key="copy_contract_btn">
+                    کۆپیکرنا گرێبەستێ
+                </button>
+                <button id="download-pdf-btn" class="flex-1 bg-red-600 text-white font-semibold py-2 rounded-lg hover:bg-red-700 transition" data-key="download_pdf_btn">
+                    داونلۆدکرنا PDF
+                </button>
+            </div>
+            <p id="copy-status" class="text-xs text-center mt-2 opacity-0 transition duration-300"></p>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, onSnapshot, collection, query, orderBy, Timestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- GLOBAL SETUP ---
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth, userId = null;
+        let currentLang = 'ku'; // Set initial language to Kurdish as requested
+
+        // Set log level to debug for firebase for easier debugging in the immersive environment
+        setLogLevel('Debug');
+
+        // --- TRANSLATION DATA ---
+        const translations = {
+            en: {
+                // UI Labels
+                main_title: "Farm/Venue Booking System",
+                new_booking_title: "New Venue Booking",
+                trip_package_label: "Event Type / Code",
+                name_label: "Name",
+                phone_label: "Phone",
+                guest_count_label: "Guest Count",
+                guest_type_label: "Guest Group Type",
+                start_date_label: "Event Start Date",
+                end_date_label: "Event End Date",
+                total_days_label: "Total Days:",
+                total_price_label: "Total Price (IQD):",
+                paid_amount_label: "Paid Amount (IQD)",
+                remaining_amount_label: "Remaining Amount (IQD):",
+                save_booking_btn: "Save Booking",
+                booking_list_title: "Recent Bookings",
+                view_contract_btn: "View Contract",
+                no_bookings_found: "No bookings found.",
+                loading_data: "Loading bookings...",
+                contract_title_modal: "Venue Rental Contract",
+                copy_contract_btn: "Copy Contract",
+                download_pdf_btn: "Download PDF",
+                packages_info_title: "Available Event Packages",
+                
+                // Event Types (Simple names for form cards)
+                package_eng: "Engagement",
+                package_wed: "Wedding",
+                package_cel: "Celebration",
+                package_grad: "Graduation",
+                package_cas: "Family/Casual",
+                
+                // Event Types (Full names for Info Section - English)
+                package_eng_info: "Engagement (500,000 IQD/Day)",
+                package_wed_info: "Wedding (800,000 IQD/Day)",
+                package_cel_info: "Celebration (350,000 IQD/Day)",
+                package_grad_info: "Graduation (300,000 IQD/Day)",
+                package_cas_info: "Family Gathering (200,000 IQD/Day)",
+                
+                // Event Descriptions
+                eng_desc: "Perfect space for engagement ceremonies (500,000 IQD).",
+                wed_desc: "Large venue for weddings and big parties (800,000 IQD).",
+                cel_desc: "Spacious area for feasts and holidays (350,000 IQD).",
+                grad_desc: "Reserved area for university and school graduations (300,000 IQD).",
+                cas_desc: "Simple rental for a quiet, casual day out (200,000 IQD).",
+                
+                // Guest Types
+                gt_friends: "Friends", gt_family: "Family", gt_company: "Company", gt_students: "Students",
+
+                // Contract Template
+                contract_template: (data) => `
+📋 Venue Rental Contract - ${data.tripCode} (${data.guestType})
+
+👤 Guest Information (Client):
+- Name: ${data.name}
+- Phone: ${data.phone}
+- Group Type: ${data.guestType}
+- Estimated Guests: ${data.guestCount}
+
+📅 Rental Details:
+- Days: ${data.days}
+- Start Date: ${data.startDate}
+- End Date: ${data.endDate}
+
+💰 Payment Summary:
+- Total Price: ${data.totalPrice} IQD
+- Deposit/Paid: ${data.paidAmount} IQD
+- Remaining Due: ${data.remainingAmount} IQD
+- Organizer ID: ${data.userId}
+
+🛑 Venue Terms & Conditions:
+1️⃣ Deposit/Paid amount is non-refundable upon cancellation.
+2️⃣ Extra guests beyond capacity incur a fee of 50,000 IQD per 10 guests.
+3️⃣ A damage security deposit of 100,000 IQD is required before entry.
+4️⃣ The client is responsible for clean-up and any damages to the property.
+5️⃣ The venue owner is not liable for personal accidents or lost items.
+`,
+            },
+            ar: {
+                // UI Labels
+                main_title: "نظام حجز المزرعة/الموقع",
+                new_booking_title: "حجز موقع جديد",
+                trip_package_label: "نوع / رمز المناسبة",
+                name_label: "الاسم",
+                phone_label: "الهاتف",
+                guest_count_label: "عدد الضيوف",
+                guest_type_label: "نوع مجموعة الضيوف",
+                start_date_label: "تاريخ بدء المناسبة",
+                end_date_label: "تاريخ انتهاء المناسبة",
+                total_days_label: "إجمالي الأيام:",
+                total_price_label: "إجمالي السعر (دينار عراقي):",
+                paid_amount_label: "المبلغ المدفوع (دينار عراقي)",
+                remaining_amount_label: "المبلغ المتبقي (دينار عراقي):",
+                save_booking_btn: "حفظ الحجز",
+                booking_list_title: "الحجوزات الأخيرة",
+                view_contract_btn: "عرض العقد",
+                no_bookings_found: "لم يتم العثور على حجوزات.",
+                loading_data: "جارٍ تحميل الحجوزات...",
+                contract_title_modal: "عقد إيجار الموقع",
+                copy_contract_btn: "نسخ العقد",
+                download_pdf_btn: "تحميل PDF",
+                packages_info_title: "باقات المناسبات المتاحة",
+                
+                // Event Types (Simple names for form cards)
+                package_eng: "نیشانی",
+                package_wed: "داوات",
+                package_cel: "چەژنەبون",
+                package_grad: "تخرج",
+                package_cas: "خێزانی", // Changed from تجمع عادي
+                
+                // Event Types (Full names for Info Section - Arabic)
+                package_eng_info: "نیشانی (500,000 د.ع/يوم)",
+                package_wed_info: "داوات (800,000 د.ع/يوم)",
+                package_cel_info: "چەژنەبون (350,000 د.ع/يوم)",
+                package_grad_info: "تخرج (300,000 د.ع/يوم)",
+                package_cas_info: "تجمع عائلي (200,000 د.ع/يوم)",
+                
+                // Event Descriptions
+                eng_desc: "مساحة مثالية لحفلات الخطوبة (500,000 دينار عراقي).",
+                wed_desc: "موقع كبير لحفلات الزفاف والمناسبات الكبيرة (800,000 دينار عراقي).",
+                cel_desc: "منطقة واسعة للأعياد والاحتفالات (350,000 دينار عراقي).",
+                grad_desc: "منطقة محجوزة لحفلات التخرج الجامعية والمدرسية (300,000 دينار عراقي).",
+                cas_desc: "إيجار بسيط ليوم هادئ وعادي (200,000 دينار عراقي).",
+                
+                // Guest Types
+                gt_friends: "أصدقاء", gt_family: "عائلة", gt_company: "شركة", gt_students: "طلاب",
+
+                // Contract Template
+                contract_template: (data) => `
+📋 عقد إيجار الموقع - ${data.tripCode} (${data.guestType})
+
+👤 معلومات الضيف (العميل):
+- الاسم: ${data.name}
+- الهاتف: ${data.phone}
+- نوع المجموعة: ${data.guestType}
+- عدد الضيوف المقدر: ${data.guestCount}
+
+📅 تفاصيل الإيجار:
+- الأيام: ${data.days}
+- تاريخ البدء: ${data.startDate}
+- تاريخ الانتهاء: ${data.endDate}
+
+💰 ملخص الدفع:
+- إجمالي السعر: ${data.totalPrice} دينار عراقي
+- الدفعة المقدمة/المدفوع: ${data.paidAmount} دينار عراقي
+- المبلغ المتبقي: ${data.remainingAmount} دينار عراقي
+- مُعرّف المنظم: ${data.userId}
+
+🛑 شروط وأحكام الموقع:
+1️⃣ المبلغ المدفوع غير قابل للاسترداد عند الإلغاء.
+2️⃣ الضيوف الإضافيون فوق السعة يتحملون رسومًا قدرها 50,000 دينار عراقي لكل 10 ضيوف.
+3️⃣ وديعة تأمين ضد الأضرار بقيمة 100,000 دينار عراقي مطلوبة قبل الدخول.
+4️⃣ العميل مسؤول عن التنظيف وأي أضرار تلحق بالممتلكات.
+5️⃣ مالك الموقع غير مسؤول عن الحوادث الشخصية أو المتعلقات المفقودة.
+`,
+            },
+            ku: {
+                // UI Labels
+                main_title: "سیستەمێ حجزکرنا رقمێ/مزرعێ",
+                new_booking_title: "حجزكرنا رقمێ نوی",
+                trip_package_label: "جۆرێ ئاهەنگێ / کۆدا",
+                name_label: "ناڤ",
+                phone_label: "تەلەفۆن",
+                guest_count_label: "هژمارا مێهڤانان",
+                guest_type_label: "جۆرێ گرووپێ مێهڤانان",
+                start_date_label: "رێکەفتا دەستپێکرنا ئاهەنگێ",
+                end_date_label: "رێکەفتا دووماهی هاتنا ئاهەنگێ",
+                total_days_label: "هژمارا رووژان:",
+                total_price_label: "کۆیێ بهای (د.ع):",
+                paid_amount_label: "پارێ هاتیە دان (د.ع)",
+                remaining_amount_label: "پارێ مای (د.ع):",
+                save_booking_btn: "توماركرنا حجزێ",
+                booking_list_title: "حجزێن دووماهیێ",
+                view_contract_btn: "بینینا گرێبەستێ",
+                no_bookings_found: "چ حجز نەهاتنە دیتن.",
+                loading_data: "بارکرنا حجزێ...",
+                contract_title_modal: "گرێبەستا ب کرێدانا رقمێ/مزرعێ",
+                copy_contract_btn: "کۆپیکرنا گرێبەستێ",
+                download_pdf_btn: "داونلۆدکرنا PDF",
+                packages_info_title: "پێکئینانێن ئاهەنگێ",
+                
+                // Event Types (Simple names for form cards)
+                package_eng: "نیشانی",
+                package_wed: "داوات",
+                package_cel: "چەژنەبون",
+                package_grad: "تخرج",
+                package_cas: "خێزانی", // Simplified
+                
+                // Event Types (Full names for Info Section - Kurdish)
+                package_eng_info: "نیشانی (500,000 د.ع/رووژ)",
+                package_wed_info: "داوات (800,000 د.ع/رووژ)",
+                package_cel_info: "چەژنەبون (350,000 د.ع/رووژ)",
+                package_grad_info: "تخرج (300,000 د.ع/رووژ)",
+                package_cas_info: "خێزانی (200,000 د.ع/رووژ)", // Updated text
+                
+                // Event Descriptions
+                eng_desc: "جهەکێ باش بۆ نیشانیێ (500,000 د.ع).",
+                wed_desc: "جهێ مەزن بۆ داوات و ئاهەنگێن گەورە (800,000 د.ع).",
+                cel_desc: "دەڤەرەکا بەرین بۆ چەژنەبون و بۆنەیان (350,000 د.ع).",
+                grad_desc: "جهێ تەرخانکری بۆ تخرجێ (300,000 د.ع).",
+                cas_desc: "کرێیا سادە بۆ کۆمبوونا خێزانی (200,000 د.ع).",
+                
+                // Guest Types
+                gt_friends: "هەڤال", gt_family: "خێزان", gt_company: "کۆمپانی", gt_students: "قوتابی",
+
+                // Contract Template
+                contract_template: (data) => `
+📋 گرێبەستا ب کرێدانا رقمێ - ${data.tripCode} (${data.guestType})
+
+👤 زانیاریێن مێهڤانی (کریار):
+- ناڤ: ${data.name}
+- تەلەفۆن: ${data.phone}
+- جۆرێ گرووپێ: ${data.guestType}
+- هژمارا مێهڤانێن پێشبینی کرین: ${data.guestCount}
+
+📅 تێگەهێن ب کرێدانێ:
+- رووژان: ${data.days}
+- رێکەفتا دەستپێکرنێ: ${data.startDate}
+- رێکەفتا دووماهی هاتنێ: ${data.endDate}
+
+💰 کورتییا پارەدانێ:
+- کۆیێ بهای: ${data.totalPrice} د.ع
+- پێشەکی/هاتیە دان: ${data.paidAmount} د.ع
+- پارێ مای: ${data.remainingAmount} د.ع
+- IDێ ڕێکخەری: ${data.userId}
+
+🛑 مەرج و رێسایێن جهی:
+1️⃣ پارێ هاتیە دان ناهێتە زڤراندن پشتی هەلوەشاندنێ.
+2️⃣ مێهڤانێن زێدە ژ قەبارەی دێ پارێ 50,000 د.ع ل سەر هەر 10 مێهڤانێن زێدە هێتە دان.
+3️⃣ دەمژمێرەکا گەرەنتیا زیانان ب 100,000 د.ع پێدڤیە بەری بچیە ژوور.
+4️⃣ کریار بەرپرسیارە ژ پاقژکرنێ و هەر زیانەکێ بگه‌هینته‌ مولکی.
+5️⃣ خودانێ جهی بەرپرسیار نینە ژ روودانێن کەسی یان کەلوپەلێن وندابووی.
+`,
+            }
+        };
+
+        // --- UTILITY FUNCTIONS ---
+
+        /**
+         * Normalizes Arabic/Kurdish digits in a string to English digits.
+         * @param {string} str - Input string which may contain Eastern Arabic numerals.
+         * @returns {string} - String with only English digits.
+         */
+        const normalizeDigits = (str) => {
+            if (typeof str !== 'string') return String(str);
+            const easternToWesternMap = {
+                '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+                '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+                '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+                '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9'
+            };
+            let normalized = str;
+            for (const [eastern, western] of Object.entries(easternToWesternMap)) {
+                normalized = normalized.replace(new RegExp(eastern, 'g'), western);
+            }
+            return normalized;
+        };
+
+        /**
+         * Applies the current language settings (text, direction).
+         */
+        const applyLanguage = (lang) => {
+            currentLang = lang;
+            const dir = (lang === 'ar' || lang === 'ku') ? 'rtl' : 'ltr';
+            document.documentElement.setAttribute('lang', lang);
+            document.body.setAttribute('dir', dir);
+
+            // Update main title separately as it's not data-key'd on the H1 tag for the dynamic title
+            const mainTitleEl = document.querySelector('h1[data-key="main_title"]');
+            if(mainTitleEl && translations[lang]['main_title']) {
+                mainTitleEl.textContent = translations[lang]['main_title'];
+            }
+
+            // Update all elements with data-key
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                // Skip the main title here as we handled it above
+                if (key === 'main_title') return; 
+
+                // Handle the simple package names in the form cards
+                if (key.startsWith('package_') && !key.endsWith('_info')) {
+                    if (translations[lang] && translations[lang][key]) {
+                        // For the form card title, just use the simple name (e.g., نیشانی)
+                        el.textContent = translations[lang][key];
+                    }
+                    return;
+                }
+
+                // Handle the info section package titles separately to include price/day
+                if (key.endsWith('_info')) {
+                    const baseKey = key.replace('_info', ''); // e.g., package_eng
+                    const packageCode = baseKey.toUpperCase().replace('PACKAGE_', '') + '-00' + (baseKey === 'package_eng' ? 1 : baseKey === 'package_wed' ? 2 : baseKey === 'package_cel' ? 3 : baseKey === 'package_grad' ? 4 : 5);
+                    // Find the price from the input field's data-price attribute
+                    const priceEl = document.querySelector(`input[value="${packageCode}"]`);
+                    const price = priceEl ? priceEl.getAttribute('data-price') : 0;
+                    
+                    // Format the price using the correct locale
+                    const formattedPrice = new Intl.NumberFormat(lang === 'ar' || lang === 'ku' ? 'ar-IQ' : 'en-US').format(price);
+
+                    const simpleTitle = translations[lang][baseKey];
+                    const priceSuffix = lang === 'ku' ? ` (${formattedPrice} د.ع/رووژ)` : 
+                                        lang === 'ar' ? ` (${formattedPrice} د.ع/يوم)` : 
+                                        ` (${formattedPrice} IQD/Day)`;
+                    
+                    if (simpleTitle) {
+                         el.textContent = simpleTitle + priceSuffix;
+                    }
+                    return;
+                }
+
+
+                if (translations[lang] && translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+
+            // Update radio card price line (always ENG-001 | 500,000 IQD style)
+            document.querySelectorAll('.package-card').forEach(card => {
+                 const input = card.querySelector('input[type="radio"]');
+                 const code = input.value;
+                 const price = new Intl.NumberFormat(lang === 'ar' || lang === 'ku' ? 'ar-IQ' : 'en-US').format(input.getAttribute('data-price'));
+                 
+                 const descEl = card.querySelector('p:last-child');
+                 if (descEl) {
+                    descEl.textContent = `${code} | ${price} ${lang === 'ar' || lang === 'ku' ? 'د.ع' : 'IQD'}`;
+                 }
+            });
+
+            // Update select options
+            document.querySelectorAll('#guest-type option').forEach(option => {
+                const key = option.getAttribute('data-key');
+                if (translations[lang] && translations[lang][key]) {
+                    option.textContent = translations[lang][key];
+                }
+            });
+
+            // Update current active language button styling
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                if (btn.getAttribute('data-lang') === lang) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('text-gray-700', 'hover:bg-blue-100');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('text-gray-700', 'hover:bg-blue-100');
+                }
+            });
+            
+            // Recalculate amounts to update number formatting (IQD, Days)
+            calculateDatesAndAmounts();
+            
+            // Re-render booking list to update card text direction and formatting
+            if(db) loadBookings();
+        };
+
+        // --- FORM AND CALCULATION LOGIC ---
+        
+        const totalPriceInput = document.getElementById('total-price-input');
+        const paidAmountInput = document.getElementById('paid-amount');
+        
+        /**
+         * Reads and normalizes all necessary form values.
+         */
+        const getFormValues = () => {
+            const selectedPackage = document.querySelector('input[name="tripCode"]:checked');
+            const tripCode = selectedPackage ? selectedPackage.value : '';
+            
+            // 1. Get TOTAL PRICE from the editable input field (after normalization)
+            const totalPriceStr = normalizeDigits(totalPriceInput.value);
+            const totalPrice = parseFloat(totalPriceStr || 0);
+
+            // 2. Get PAID AMOUNT from its input field (after normalization)
+            const paidAmountStr = normalizeDigits(paidAmountInput.value);
+            const paidAmount = parseFloat(paidAmountStr || 0);
+            
+            // 3. Other inputs
+            const guestCountStr = normalizeDigits(document.getElementById('guest-count').value);
+            const guestCount = parseInt(guestCountStr || 1);
+
+            return {
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value,
+                tripCode: tripCode,
+                guestCount: guestCount,
+                guestType: document.getElementById('guest-type').value,
+                startDate: document.getElementById('start-date').value,
+                endDate: document.getElementById('end-date').value,
+                totalPrice: totalPrice, // Use the value from the editable input
+                paidAmount: paidAmount,
+            };
+        };
+
+        /**
+         * Calculates Total Days and Remaining Amount, and updates the Total Price input/hidden fields.
+         * NOTE: Total Price is NOT calculated automatically based on packages or dates, only days and remaining amount are calculated.
+         */
+        const calculateDatesAndAmounts = () => {
+            // Get values, including the manually entered total price
+            const { startDate, endDate, paidAmount } = getFormValues();
+            
+            let days = 0;
+            // Read the user-provided Total Price
+            let currentTotalPrice = parseFloat(normalizeDigits(totalPriceInput.value) || 0);
+            let remainingAmount = 0;
+
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                const timeDiff = end.getTime() - start.getTime();
+                
+                if (timeDiff >= 0) {
+                    // +1 to include both start and end days
+                    days = Math.floor(timeDiff / (1000 * 3600 * 24)) + 1; 
+                } else {
+                    days = 0;
+                }
+                
+                // --- Manual Price Mode Active ---
+                // Total Price is taken directly from the input field (`currentTotalPrice`)
+                
+            } else {
+                // If dates are invalid, days is 0.
+                days = 0;
+            }
+            
+            // Recalculate remaining amount based on the value currently in the TOTAL PRICE INPUT FIELD
+            remainingAmount = currentTotalPrice - paidAmount;
+            
+            // Formatters
+            const formatter = new Intl.NumberFormat(currentLang === 'ar' || currentLang === 'ku' ? 'ar-IQ' : 'en-US');
+
+            // Update display elements
+            document.getElementById('display-days').textContent = formatter.format(days);
+            document.getElementById('display-remaining-amount').textContent = formatter.format(remainingAmount);
+            
+            // Set hidden fields for submission (using the value from the input field)
+            document.getElementById('total-price-hidden').value = currentTotalPrice.toFixed(2);
+            document.getElementById('remaining-amount-hidden').value = remainingAmount.toFixed(2);
+        };
+
+        // --- FIREBASE INITIALIZATION & AUTH ---
+
+        const firebaseInit = async () => {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is missing. Cannot initialize Firestore.");
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // Authentication
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Firebase Auth Ready. User ID:", userId);
+                        // Start listening for bookings once authenticated
+                        loadBookings();
+                    } else {
+                        console.log("No user signed in.");
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization or authentication failed:", error);
+            }
+        };
+
+        // --- FIRESTORE CRUD ---
+
+        const BOOKINGS_COLLECTION = `artifacts/${appId}/public/data/venue_bookings`; // Changed collection name
+
+        /**
+         * Saves a new booking to Firestore.
+         */
+        const saveBooking = async (data) => {
+            if (!db || !userId) {
+                console.error("Database not initialized or user not authenticated.");
+                return;
+            }
+
+            try {
+                const bookingData = {
+                    ...data,
+                    userId: userId,
+                    createdAt: Timestamp.now()
+                };
+                
+                await addDoc(collection(db, BOOKINGS_COLLECTION), bookingData);
+                console.log("Booking successfully saved!");
+                
+                // Clear form and recalculate
+                document.getElementById('booking-form').reset();
+                calculateDatesAndAmounts();
+                totalPriceInput.value = 0; // Ensure total price resets after successful save
+
+            } catch (e) {
+                console.error("Error adding document: ", e);
+            }
+        };
+
+        /**
+         * Listens to real-time updates for bookings.
+         */
+        const loadBookings = () => {
+            if (!db) {
+                console.error("Database not initialized.");
+                return;
+            }
+
+            const q = query(collection(db, BOOKINGS_COLLECTION), orderBy("createdAt", "desc"));
+            const bookingsListEl = document.getElementById('bookings-list');
+            const spinnerEl = document.getElementById('loading-spinner');
+            const noBookingsEl = document.getElementById('no-bookings');
+
+            spinnerEl.classList.remove('hidden');
+            
+            onSnapshot(q, (snapshot) => {
+                const bookings = [];
+                snapshot.forEach((doc) => {
+                    bookings.push({ id: doc.id, ...doc.data() });
+                });
+                
+                bookingsListEl.innerHTML = ''; // Clear existing list
+                
+                if (bookings.length === 0) {
+                    noBookingsEl.classList.remove('hidden');
+                } else {
+                    noBookingsEl.classList.add('hidden');
+                    bookings.forEach(booking => {
+                        bookingsListEl.appendChild(createBookingCard(booking));
+                    });
+                }
+                spinnerEl.classList.add('hidden');
+            }, (error) => {
+                console.error("Error fetching documents: ", error);
+                spinnerEl.classList.add('hidden');
+            });
+        };
+
+        /**
+         * Creates the HTML card element for a single booking.
+         */
+        const createBookingCard = (booking) => {
+            const card = document.createElement('div');
+            const formatter = new Intl.NumberFormat(currentLang === 'ar' || currentLang === 'ku' ? 'ar-IQ' : 'en-US');
+            
+            const paid = formatter.format(booking.paidAmount);
+            const remaining = formatter.format(booking.remainingAmount);
+            const days = formatter.format(booking.days);
+
+            card.className = 'booking-card bg-white p-4 rounded-xl shadow-md border border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center';
+            card.innerHTML = `
+                <div class="${(currentLang === 'ar' || currentLang === 'ku') ? 'text-right' : 'text-left'} mb-3 md:mb-0">
+                    <p class="text-lg font-semibold text-gray-800">${booking.name}</p>
+                    <p class="text-sm text-blue-600">${translations[currentLang][`package_${booking.tripCode.split('-')[0].toLowerCase()}`] || booking.tripCode} (${translations[currentLang][`gt_${booking.guestType.toLowerCase()}`] || booking.guestType})</p>
+                    <p class="text-xs text-gray-500">${booking.startDate} - ${days} ${translations[currentLang]['total_days_label'].replace(':', '')}</p>
+                </div>
+                <div class="flex items-center space-x-4 ${(currentLang === 'ar' || currentLang === 'ku') ? 'md:space-x-reverse' : ''}">
+                    <div class="text-sm">
+                        <p class="font-medium text-green-600">${translations[currentLang]['paid_amount_label']}: ${paid} IQD</p>
+                        <p class="font-bold text-red-600">${translations[currentLang]['remaining_amount_label']}: ${remaining} IQD</p>
+                    </div>
+                    <button data-booking-id="${booking.id}" data-booking-data='${JSON.stringify(booking)}' class="view-contract-btn bg-blue-500 text-white text-sm font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition" data-key="view_contract_btn_static">
+                        ${translations[currentLang]['view_contract_btn']}
+                    </button>
+                </div>
+            `;
+            
+            // Manually re-translate static button text which is loaded dynamically
+            const viewBtn = card.querySelector('.view-contract-btn');
+            if (viewBtn) viewBtn.textContent = translations[currentLang]['view_contract_btn'];
+
+            return card;
+        };
+
+        // --- MODAL AND CONTRACT LOGIC ---
+
+        const modalEl = document.getElementById('contract-modal');
+        const contractContentEl = document.getElementById('contract-content');
+        const copyBtn = document.getElementById('copy-contract-btn');
+        const downloadPdfBtn = document.getElementById('download-pdf-btn');
+        let currentContractData = null;
+
+        const openContractModal = (bookingData) => {
+            currentContractData = bookingData;
+            // Translate package name and guest type for the contract view
+            const translatedPackageName = translations[currentLang][`package_${bookingData.tripCode.split('-')[0].toLowerCase()}`] || bookingData.tripCode;
+            const translatedGuestType = translations[currentLang][`gt_${bookingData.guestType.toLowerCase()}`] || bookingData.guestType;
+
+            const contractDataWithTranslation = {
+                ...bookingData, 
+                tripCode: translatedPackageName, 
+                guestType: translatedGuestType
+            };
+
+            const contractText = translations[currentLang].contract_template(contractDataWithTranslation);
+            contractContentEl.textContent = contractText;
+            modalEl.classList.remove('hidden');
+            modalEl.classList.add('flex');
+            
+            // Set text direction for modal content
+            contractContentEl.setAttribute('dir', (currentLang === 'ar' || currentLang === 'ku') ? 'rtl' : 'ltr');
+        };
+
+        const closeModal = () => {
+            modalEl.classList.add('hidden');
+            modalEl.classList.remove('flex');
+            currentContractData = null;
+        };
+
+        const copyContractToClipboard = () => {
+            const text = contractContentEl.textContent;
+            // Fallback for document.execCommand('copy') in iFrames
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            let success = false;
+            try {
+                success = document.execCommand('copy');
+            } catch (err) {
+                console.error('Fallback: Could not copy text: ', err);
+            }
+            document.body.removeChild(textarea);
+
+            const statusEl = document.getElementById('copy-status');
+            statusEl.textContent = success ? "Contract Copied!" : "Copy failed. Please copy manually.";
+            statusEl.classList.remove('opacity-0', 'text-red-500');
+            statusEl.classList.add('opacity-100', 'text-green-600');
+            if (!success) statusEl.classList.replace('text-green-600', 'text-red-500');
+            
+            setTimeout(() => {
+                statusEl.classList.remove('opacity-100');
+                statusEl.classList.add('opacity-0');
+            }, 3000);
+        };
+
+        // --- PDF GENERATION LOGIC (jsPDF) ---
+
+        // ====================================================================================================
+        // !! پێنگاڤی گرنگ بۆ PDF / CRITICAL PDF STEP !!
+        // بۆ ئەوەی گرێبەستەکە بە زمانی کوردی (بادینى) یان عەرەبی بە دروستی لە ناو PDF دا دەربکەوێت،
+        // دەبێت ئەم ڕستە Base64یەی خوارەوە جێگەی داتای تەواوی فۆنتێکی عەرەبی/کوردی بگرێتەوە.
+        // ئەم داتایەی ئێستا تەنها جێگرەوەیەکی کورتکراوەیە (Placeholder) و بە دروستی کار ناکات.
+        //
+        // 1. فایلی فۆنتێکی وەک (Noto Sans Arabic Regular.ttf) بکە بە Base64 (لە ڕێگەی ئینتەرنێتەوە).
+        // 2. تەواوی ڕستە Base64ی دروستبوو لە ناو ئەم دوو نیشانەی خوارەوە دابنێ:
+        // ====================================================================================================
+        const NotoSansArabic_Base64 = 'AAEAAAAL... (ڕستەی فۆنتی Base64 لێرە دابنێ)'; // Short placeholder for demonstration.
+        const FONT_NAME = 'NotoSansArabic';
+
+        const generatePdf = (data) => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Translate package name and guest type for the contract view
+            const translatedPackageName = translations[currentLang][`package_${data.tripCode.split('-')[0].toLowerCase()}`] || data.tripCode;
+            const translatedGuestType = translations[currentLang][`gt_${data.guestType.toLowerCase()}`] || data.guestType;
+            
+            const contractDataWithTranslation = {
+                ...data, 
+                tripCode: translatedPackageName, 
+                guestType: translatedGuestType
+            };
+
+            const contractText = translations[currentLang].contract_template(contractDataWithTranslation);
+
+            // Add the Arabic/Kurdish font 
+            if (NotoSansArabic_Base64.length > 50) { // Check if placeholder was replaced
+                 doc.addFont(NotoSansArabic_Base64, FONT_NAME, 'normal');
+            }
+
+            // Set font and RTL mode
+            if (currentLang === 'ar' || currentLang === 'ku') {
+                if (NotoSansArabic_Base64.length < 50) {
+                     console.error("PDF FONT ERROR: Full Base64 font data for Arabic/Kurdish is missing! PDF text will likely show garbage characters or squares.");
+                }
+                doc.setFont(FONT_NAME);
+                doc.setRtl(true); // Enable RTL mode
+            } else {
+                doc.setFont('Helvetica'); // Default for English LTR
+                doc.setRtl(false);
+            }
+
+            // Function to split text for multi-line support
+            const splitText = (text, maxWidth) => {
+                // jsPDF handles text splitting, even for RTL, using the font metrics if loaded.
+                return doc.splitTextToSize(text, maxWidth);
+            };
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 15;
+            const maxWidth = pageWidth - (margin * 2);
+            let y = margin;
+            
+            // Title
+            doc.setFontSize(20);
+            const title = translations[currentLang]['contract_title_modal'];
+            doc.text(title, currentLang === 'en' ? margin : pageWidth - margin, y, { align: currentLang === 'en' ? 'left' : 'right' });
+            y += 10;
+            
+            // Contract Content
+            doc.setFontSize(12);
+            doc.setFont(currentLang === 'en' ? 'Helvetica' : FONT_NAME);
+            
+            const lines = splitText(contractText, maxWidth);
+            
+            // Draw lines one by one, ensuring alignment
+            lines.forEach(line => {
+                const align = currentLang === 'en' ? 'left' : 'right';
+                // Adjust X coordinate based on alignment/RTL setting
+                const x = currentLang === 'en' ? margin : pageWidth - margin;
+                doc.text(line, x, y, { align: align });
+                y += 7; // Line height
+            });
+
+            // Footer
+            doc.setFontSize(10);
+            doc.text(`Generated by Booking System - ${new Date().toLocaleDateString()}`, margin, doc.internal.pageSize.getHeight() - 10);
+
+            doc.save('Venue_Rental_Contract.pdf');
+        };
+
+
+        // --- EVENT LISTENERS ---
+
+        window.onload = () => {
+            firebaseInit();
+            applyLanguage(currentLang); // Initial language load
+
+            const form = document.getElementById('booking-form');
+            const calculationInputs = [
+                document.getElementById('guest-count'),
+                document.getElementById('start-date'),
+                document.getElementById('end-date'),
+                document.getElementById('paid-amount'),
+                document.getElementById('total-price-input'), 
+                ...document.querySelectorAll('input[name="tripCode"]') 
+            ];
+
+            // Attach calculation listeners to all inputs/selections
+            calculationInputs.forEach(input => {
+                // Attach input listener to recalculate amounts on change
+                input.addEventListener('input', calculateDatesAndAmounts);
+            });
+            
+            // Ensure phone and price inputs use normalized digits when typing
+            document.getElementById('phone').addEventListener('input', (e) => {
+                e.target.value = normalizeDigits(e.target.value);
+            });
+            document.getElementById('total-price-input').addEventListener('input', (e) => {
+                 e.target.value = normalizeDigits(e.target.value);
+            });
+             document.getElementById('paid-amount').addEventListener('input', (e) => {
+                 e.target.value = normalizeDigits(e.target.value);
+            });
+            
+            // Form Submission
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const rawData = getFormValues();
+                
+                // Final Data for submission - Ensure all numbers are stored as numbers and digits are normalized
+                const submissionData = {
+                    name: rawData.name,
+                    phone: normalizeDigits(rawData.phone),
+                    tripCode: rawData.tripCode,
+                    guestCount: rawData.guestCount,
+                    guestType: rawData.guestType,
+                    startDate: rawData.startDate,
+                    endDate: rawData.endDate,
+                    // Parse values from display elements which have been calculated/formatted
+                    days: parseInt(normalizeDigits(document.getElementById('display-days').textContent)), 
+                    totalPrice: rawData.totalPrice, 
+                    paidAmount: rawData.paidAmount,
+                    remainingAmount: parseFloat(document.getElementById('remaining-amount-hidden').value),
+                };
+                
+                // Basic validation before saving
+                if (submissionData.totalPrice <= 0) {
+                     console.error("Total Price cannot be zero. Please enter a price manually.");
+                     // Using alert() temporarily for direct feedback as no custom modal was requested.
+                     alert("کۆیێ بهای نابیته صفر. تکایه بهای دەستی تومار بکه."); 
+                     return;
+                }
+
+                saveBooking(submissionData);
+            });
+            
+            // Language Buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const newLang = e.target.getAttribute('data-lang');
+                    applyLanguage(newLang);
+                });
+            });
+
+            // View Contract Button (Delegated listener)
+            document.getElementById('bookings-list').addEventListener('click', (e) => {
+                const btn = e.target.closest('.view-contract-btn');
+                if (btn) {
+                    try {
+                        const data = JSON.parse(btn.getAttribute('data-booking-data'));
+                        openContractModal(data);
+                    } catch (error) {
+                        console.error("Error parsing booking data:", error);
+                    }
+                }
+            });
+
+            // Modal Controls
+            document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+            modalEl.addEventListener('click', (e) => {
+                if (e.target.id === 'contract-modal') closeModal();
+            });
+
+            // Copy/PDF Buttons
+            copyBtn.addEventListener('click', copyContractToClipboard);
+            downloadPdfBtn.addEventListener('click', () => {
+                if (currentContractData) {
+                    generatePdf(currentContractData);
+                }
+            });
+        };
+        
+        // Input styling classes
+        const style = {
+            inputField: "w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition shadow-sm",
+            inputLabel: "block text-sm font-medium text-gray-700 mb-1"
+        };
+        // Apply classes to elements
+        document.querySelectorAll('.input-field').forEach(el => el.className = style.inputField);
+        document.querySelectorAll('.input-label').forEach(el => el.className = style.inputLabel);
+
+    </script>
+</body>
+</html>
+
+
